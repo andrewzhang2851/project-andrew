@@ -1,0 +1,36 @@
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Editors and operating systems
+.idea/
+.vs/
+*.swp
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# JavaScript / TypeScript
+node_modules/
+.npm/
+.next/
+.nuxt/
+coverage/
+
+# Build outputs and logs
+dist/
+build/
+*.log
