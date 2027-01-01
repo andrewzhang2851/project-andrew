@@ -3,6 +3,27 @@ const lists = { qq: [], ne: [] };
 const loaded = { qq: false, ne: false };
 let comparison = [];
 const labels = { common: '共同收藏', qq: '仅 QQ', ne: '仅网易云' };
+if (location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname)) {
+  byId('qq-online').hidden = false;
+  byId('qq-online').addEventListener('click', async () => {
+    const status = byId('qq-status');
+    byId('qq-online').disabled = true;
+    status.textContent = '正在读取 QQ 歌单…';
+    try {
+      const response = await fetch('/api/qq-playlist', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: byId('qq-id').value.trim() })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || '读取失败');
+      lists.qq = MusicLibrary.parse(JSON.stringify(data.songs));
+      loaded.qq = true;
+      status.textContent = '已读取 ' + lists.qq.length + ' 首歌曲';
+      render();
+    } catch (error) { status.textContent = '读取失败：' + error.message; }
+    finally { byId('qq-online').disabled = false; }
+  });
+}
 
 function render() {
   comparison = MusicLibrary.compare(lists.qq, lists.ne);

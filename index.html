@@ -16,6 +16,8 @@
     <section class="columns">
       <article><h2>QQ 音乐</h2>
         <label>账号备注 <input id="qq-name" placeholder="可选"></label>
+        <label>QQ 歌单数字 ID <input id="qq-id" inputmode="numeric" placeholder="本地服务运行时可读取"></label>
+        <button id="qq-online" hidden>读取 QQ 歌单</button>
         <label>导入 CSV / JSON <input id="qq-file" type="file" accept=".csv,.json,text/csv,application/json"></label>
         <label>或粘贴清单 <textarea id="qq-text" placeholder="type,title,artist,album&#10;song,歌曲名,歌手,专辑名"></textarea></label>
         <button id="qq-load">读取 QQ 清单</button><p id="qq-status" role="status"></p>
