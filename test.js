@@ -27,5 +27,21 @@ async function testQQ() {
   assert.equal(songs.length, 2);
   await assert.rejects(() => readQQPlaylist('invalid', 'test'));
   await assert.rejects(() => readQQPlaylist('123', ''));
+  const { pages: neteasePages, readLibrary, likeSong } = require('./netease.js');
+  const offsets = [];
+  const results = await neteasePages(async offset => {
+    offsets.push(offset);
+    return offset === 0 ? [{ id: 'a' }] : offset === 30 ? [{ id: 'b' }] : [];
+  });
+  assert.deepEqual(offsets, [0, 30, 60]);
+  assert.equal(results.length, 2);
+  const library = await readLibrary(async args => {
+    if (args[0] === 'user') return { id: 'favorite' };
+    if (args[0] === 'playlist') return args.at(-1) === '0'
+      ? [{ id: 's', name: 'Song', artists: [{ name: 'Artist' }] }] : [];
+    return { records: [] };
+  });
+  assert.equal(library[0].title, 'Song');
+  await assert.rejects(() => likeSong('invalid'));
 }
 testQQ().catch(error => { console.error(error); process.exitCode = 1; });

@@ -24,6 +24,7 @@
       </article>
       <article><h2>网易云音乐</h2>
         <label>账号备注 <input id="ne-name" placeholder="可选"></label>
+        <button id="ne-online" hidden>读取网易云红心和收藏专辑</button>
         <label>导入 CSV / JSON <input id="ne-file" type="file" accept=".csv,.json,text/csv,application/json"></label>
         <label>或粘贴清单 <textarea id="ne-text" placeholder="type,title,artist,album&#10;album,专辑名,歌手,"></textarea></label>
         <button id="ne-load">读取网易云清单</button><p id="ne-status" role="status"></p>
@@ -33,12 +34,17 @@
       <div class="stats"><div>共同收藏 <strong id="common">0</strong></div><div>仅 QQ <strong id="qq-only">0</strong></div><div>仅网易云 <strong id="ne-only">0</strong></div></div>
       <div class="actions"><button id="export-ne" disabled>导出待补充到网易云</button><button id="export-qq" disabled>导出待补充到 QQ</button></div>
       <label>显示 <select id="filter"><option value="all">全部</option><option value="common">共同收藏</option><option value="qq">仅 QQ</option><option value="ne">仅网易云</option></select></label>
-      <div class="table-wrap"><table><thead><tr><th>类型</th><th>名称</th><th>歌手</th><th>专辑</th><th>状态</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>类型</th><th>名称</th><th>歌手</th><th>专辑</th><th>状态</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
     </section>
     <details><summary>清单格式与使用说明</summary>
       <p>请从你有权使用的清单准备 CSV 或 JSON。CSV 首行为 type,title,artist,album，type 填 song 或 album。JSON 为对象数组，每项使用相同字段。名称与歌手必填，album 可空。</p>
       <p>歌曲按名称和歌手匹配，专辑按名称和歌手匹配。版本名称保留。导出的是待补充清单，可在目标平台核对后收藏。此页面不会直接修改平台账号。</p>
     </details>
   </main>
+  <dialog id="match-dialog"><h2>核对网易云搜索结果</h2><p id="match-source"></p>
+    <label>选择对应歌曲 <select id="match-choice"></select></label>
+    <p id="match-status" role="status"></p>
+    <button id="match-like">确认加入网易云红心</button> <button id="match-close">关闭</button>
+  </dialog>
 </body>
 </html>

@@ -1,6 +1,7 @@
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const netease = require('./netease.js');
 
 const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -40,7 +41,7 @@ function createServer() {
       res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(data));
     };
-    if (req.method === 'POST' && req.url === '/api/qq-playlist') {
+    if (req.method === 'POST' && ['/api/qq-playlist', '/api/netease-library', '/api/netease-search', '/api/netease-like'].includes(req.url)) {
       if (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) return send(403, { error: '请求来源不匹配' });
       try {
         let body = '';
@@ -48,7 +49,16 @@ function createServer() {
           body += chunk;
           if (body.length > 1024) throw new Error('请求过长');
         }
-        const { id } = JSON.parse(body);
+        const { id, keyword } = JSON.parse(body || '{}');
+        if (req.url === '/api/netease-library') return send(200, { songs: await netease.readLibrary() });
+        if (req.url === '/api/netease-search') {
+          if (typeof keyword !== 'string' || !keyword.trim() || keyword.length > 200) throw new Error('搜索内容无效');
+          return send(200, { songs: await netease.searchSongs(keyword) });
+        }
+        if (req.url === '/api/netease-like') {
+          await netease.likeSong(String(id || ''));
+          return send(200, { ok: true });
+        }
         const songs = await readQQPlaylist(String(id || ''), process.env.QQMUSIC_API_KEY);
         return send(200, { songs });
       } catch (error) {
