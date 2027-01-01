@@ -90,6 +90,8 @@ function render() {
     byId(id).textContent = comparison.filter(r => r.status === status).length;
   byId('export-ne').disabled = !loaded.qq || !loaded.ne || !comparison.some(r => r.status === 'qq');
   byId('export-qq').disabled = !loaded.qq || !loaded.ne || !comparison.some(r => r.status === 'ne');
+  byId('batch-ne').disabled = !isLocal() || !loaded.qq || !loaded.ne ||
+    !comparison.some(r => r.status === 'qq' && r.item.type === 'song');
   const body = byId('rows');
   body.replaceChildren();
   const filter = byId('filter').value;
@@ -113,6 +115,76 @@ function render() {
     body.append(tr);
   }
 }
+function isLocal() {
+  return location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname);
+}
+let batchRunning = false, batchStop = false;
+const batchChoices = [];
+byId('batch-close').addEventListener('click', () => {
+  batchStop = true;
+  if (!batchRunning) byId('batch-dialog').close();
+});
+byId('batch-dialog').addEventListener('cancel', event => {
+  if (batchRunning) { event.preventDefault(); batchStop = true; }
+});
+byId('batch-ne').addEventListener('click', async () => {
+  if (batchRunning) return;
+  const items = comparison.filter(r => r.status === 'qq' && r.item.type === 'song').map(r => r.item);
+  batchChoices.length = 0;
+  byId('batch-list').replaceChildren();
+  byId('batch-apply').disabled = true;
+  byId('batch-dialog').showModal();
+  batchRunning = true; batchStop = false;
+  let skipped = 0, failed = 0;
+  try {
+    for (const [i, item] of items.entries()) {
+      if (batchStop) break;
+      byId('batch-status').textContent = '正在搜索 ' + (i + 1) + ' / ' + items.length;
+      try {
+        const { songs } = await api('netease-search', { keyword: (item.title + ' ' + item.artist).slice(0, 200) });
+        const matches = songs.filter(s => s.title && s.artist && MusicLibrary.key(s) === MusicLibrary.key(item));
+        if (matches.length !== 1) { skipped++; continue; }
+        const song = matches[0];
+        const label = document.createElement('label');
+        const check = document.createElement('input');
+        check.type = 'checkbox'; check.checked = true;
+        label.append(check, document.createTextNode(' ' + song.title + ' · ' + song.artist + ' · ' + song.album));
+        byId('batch-list').append(label);
+        batchChoices.push({ song, check });
+      } catch { failed++; }
+    }
+  } finally {
+    batchRunning = false;
+    byId('batch-status').textContent = '找到 ' + batchChoices.length + ' 项唯一匹配，跳过 ' + skipped +
+      ' 项无唯一匹配，查询失败 ' + failed + ' 项。' + (batchStop ? '已停止搜索。' : '请核对并取消勾选不正确的版本。');
+    byId('batch-apply').disabled = !batchChoices.length;
+  }
+});
+byId('batch-apply').addEventListener('click', async () => {
+  if (batchRunning) return;
+  const selected = batchChoices.filter(c => c.check.checked && !c.done);
+  if (!selected.length || !confirm('确认将勾选的 ' + selected.length + ' 首加入网易云红心？')) return;
+  batchRunning = true; batchStop = false;
+  byId('batch-apply').disabled = true;
+  let done = 0;
+  try {
+    for (const choice of selected) {
+      if (batchStop) break;
+      byId('batch-status').textContent = '正在收藏 ' + (done + 1) + ' / ' + selected.length;
+      await api('netease-like', { id: choice.song.id });
+      choice.done = true; choice.check.disabled = true; choice.check.checked = false;
+      lists.ne.push({ type: 'song', title: choice.song.title, artist: choice.song.artist, album: choice.song.album });
+      done++;
+    }
+    byId('batch-status').textContent = '已提交 ' + done + ' 项。请重新读取网易云核对。';
+  } catch (error) {
+    byId('batch-status').textContent = '已提交 ' + done + ' 项，后续请求失败。请重新读取核对：' + error.message;
+  } finally {
+    batchRunning = false;
+    byId('batch-apply').disabled = !batchChoices.some(c => !c.done);
+    render();
+  }
+});
 
 for (const platform of ['qq', 'ne']) {
   byId(platform + '-load').addEventListener('click', async () => {
