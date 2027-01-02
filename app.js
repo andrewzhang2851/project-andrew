@@ -66,7 +66,9 @@ async function loadNetease() {
   finally { byId('ne-online').disabled = false; }
 }
 let candidates = [];
+let matchRequest = 0;
 async function findNetease(item) {
+  const request = ++matchRequest;
   const dialog = byId('match-dialog');
   byId('match-source').textContent = item.title + ' · ' + item.artist;
   byId('match-status').textContent = '正在搜索…';
@@ -76,6 +78,7 @@ async function findNetease(item) {
   dialog.showModal();
   try {
     const data = await api('netease-search', { keyword: (item.title + ' ' + item.artist).slice(0, 200) });
+    if (request !== matchRequest || !dialog.open) return;
     candidates = data.songs;
     for (const [i, song] of candidates.entries()) {
       const option = document.createElement('option');
@@ -85,8 +88,11 @@ async function findNetease(item) {
     }
     byId('match-status').textContent = candidates.length ? '请核对歌手及版本后确认。' : '没有找到结果。';
     byId('match-like').disabled = !candidates.length;
-  } catch (error) { byId('match-status').textContent = error.message; }
+  } catch (error) {
+    if (request === matchRequest && dialog.open) byId('match-status').textContent = error.message;
+  }
 }
+byId('match-dialog').addEventListener('close', () => { matchRequest++; candidates = []; });
 byId('match-close').addEventListener('click', () => byId('match-dialog').close());
 byId('match-like').addEventListener('click', async () => {
   const song = candidates[Number(byId('match-choice').value)];
@@ -103,7 +109,10 @@ byId('match-like').addEventListener('click', async () => {
 });
 
 function render() {
-  comparison = MusicLibrary.compare(lists.qq, lists.ne);
+  comparison = loaded.qq && loaded.ne ? MusicLibrary.compare(lists.qq, lists.ne) : [];
+  byId('compare-note').textContent = loaded.qq && loaded.ne
+    ? '比对完成。请核对同名歌曲的录音版本。'
+    : '请先读取两边的清单。空收藏可粘贴 []。';
   for (const [status, id] of Object.entries({ common: 'common', qq: 'qq-only', ne: 'ne-only' }))
     byId(id).textContent = comparison.filter(r => r.status === status).length;
   byId('export-ne').disabled = !loaded.qq || !loaded.ne || !comparison.some(r => r.status === 'qq');
@@ -224,6 +233,7 @@ for (const platform of ['qq', 'ne']) {
       const parsed = MusicLibrary.parse(input, format);
       lists[platform] = parsed;
       loaded[platform] = true;
+      visibleRows = 100;
       status.textContent = '已读取 ' + parsed.length + ' 项（已去重）';
       render();
     } catch (error) {
