@@ -31,6 +31,9 @@ for (const file of ['library.js', 'app.js']) {
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
 }
 async function test() {
+  get('qq-id').value = '9579916927';
+  await get('qq-load').click();
+  assert.match(get('qq-status').textContent, /没有连接 QQ 歌单服务/);
   get('qq-text').value = 'type,title,artist,album\nsong,Alpha,Artist,\nsong,Beta,Artist,';
   await get('qq-load').click();
   assert.equal(get('rows').children.length, 0);

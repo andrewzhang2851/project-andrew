@@ -246,6 +246,15 @@ for (const platform of ['qq', 'ne']) {
     try {
       const file = byId(platform + '-file').files[0];
       const input = file ? await file.text() : byId(platform + '-text').value;
+      if (!file && !input.trim() && byId(platform + '-id').value.trim()) {
+        status.textContent = platform === 'qq' ? capabilities.qq
+          ? '请点击“读取 QQ 歌单”读取链接。'
+          : '当前网页没有连接 QQ 歌单服务。此处只能导入 CSV / JSON。'
+          : capabilities.netease
+            ? '请点击“读取指定歌单”读取链接。'
+            : '当前网页没有连接网易云歌单服务。此处只能导入 CSV / JSON。';
+        return;
+      }
       const format = file ? file.name.toLowerCase().endsWith('.json') ? 'json' : 'csv' : undefined;
       const parsed = MusicLibrary.parse(input, format);
       lists[platform] = parsed;
