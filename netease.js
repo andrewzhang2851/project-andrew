@@ -54,6 +54,13 @@ async function readLibrary(call = cli) {
     ...albums.map(a => ({ type: 'album', title: a.name, artist: artistNames(a), album: '' }))
   ].filter(r => r.title && r.artist);
 }
+async function readPlaylist(id, call = cli) {
+  if (!/^\d+$/.test(String(id))) throw new Error('请输入数字歌单 ID');
+  const tracks = await pages(offset => call([
+    'playlist', 'tracks', '--playlistId', String(id), '--limit', '30', '--offset', String(offset)
+  ]));
+  return tracks.map(songEntry).filter(row => row.title && row.artist);
+}
 async function searchSongs(keyword, call = cli) {
   const data = await call(['search', 'song', '--keyword', keyword, '--limit', '30', '--offset', '0']);
   if (!Array.isArray(data.records)) throw new Error('网易云搜索返回格式异常');
@@ -65,4 +72,4 @@ async function likeSong(id, call = cli) {
   if (!/^[a-f\d]{32}$/i.test(id)) throw new Error('歌曲 ID 无效');
   await call(['song', 'like', '--songId', id]);
 }
-module.exports = { readLibrary, searchSongs, likeSong, pages };
+module.exports = { readLibrary, readPlaylist, searchSongs, likeSong, pages };

@@ -45,7 +45,7 @@ function createServer({ mode = process.env.APP_MODE || 'hosted' } = {}) {
     if (req.method === 'GET' && req.url === '/api/capabilities') {
       return send(200, { mode: local ? 'local' : 'hosted', qq: Boolean(process.env.QQMUSIC_API_KEY), netease: local });
     }
-    const routes = ['/api/qq-playlist', ...(local ? ['/api/netease-library', '/api/netease-search', '/api/netease-like'] : [])];
+    const routes = ['/api/qq-playlist', ...(local ? ['/api/netease-library', '/api/netease-playlist', '/api/netease-search', '/api/netease-like'] : [])];
     if (req.method === 'POST' && routes.includes(req.url)) {
       if (req.headers.origin && !['http://' + req.headers.host, 'https://' + req.headers.host].includes(req.headers.origin)) return send(403, { error: '请求来源不匹配' });
       try {
@@ -56,6 +56,7 @@ function createServer({ mode = process.env.APP_MODE || 'hosted' } = {}) {
         }
         const { id, keyword } = JSON.parse(body || '{}');
         if (req.url === '/api/netease-library') return send(200, { songs: await netease.readLibrary() });
+        if (req.url === '/api/netease-playlist') return send(200, { songs: await netease.readPlaylist(String(id || '')) });
         if (req.url === '/api/netease-search') {
           if (typeof keyword !== 'string' || !keyword.trim() || keyword.length > 200) throw new Error('搜索内容无效');
           return send(200, { songs: await netease.searchSongs(keyword) });

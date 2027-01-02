@@ -17,6 +17,22 @@ async function initializeService() {
   if (capabilities.netease) {
     byId('ne-online').hidden = false;
     byId('ne-online').addEventListener('click', loadNetease);
+    byId('ne-playlist-panel').hidden = false;
+    byId('ne-playlist').addEventListener('click', async () => {
+      const button = byId('ne-playlist');
+      const status = byId('ne-status');
+      button.disabled = true;
+      status.textContent = '正在读取歌单…';
+      try {
+        const id = MusicLibrary.playlistId(byId('ne-id').value, 'ne');
+        const data = await api('netease-playlist', { id });
+        lists.ne = MusicLibrary.parse(JSON.stringify(data.songs));
+        loaded.ne = true;
+        status.textContent = '已读取 ' + lists.ne.length + ' 项';
+        render();
+      } catch (error) { status.textContent = '读取失败：' + error.message; }
+      finally { button.disabled = false; }
+    });
   }
   if (capabilities.qq) {
   byId('qq-online').hidden = false;

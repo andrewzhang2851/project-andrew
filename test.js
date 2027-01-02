@@ -31,7 +31,7 @@ async function testQQ() {
   assert.equal(songs.length, 2);
   await assert.rejects(() => readQQPlaylist('invalid', 'test'));
   await assert.rejects(() => readQQPlaylist('123', ''));
-  const { pages: neteasePages, readLibrary, likeSong } = require('./netease.js');
+  const { pages: neteasePages, readLibrary, readPlaylist, likeSong } = require('./netease.js');
   const offsets = [];
   const results = await neteasePages(async offset => {
     offsets.push(offset);
@@ -46,6 +46,10 @@ async function testQQ() {
     return { records: [] };
   });
   assert.equal(library[0].title, 'Song');
+  const playlist = await readPlaylist('456', async args => args.at(-1) === '0'
+    ? [{ id: 'track', name: 'Example', artists: [{ name: 'Artist' }] }] : []);
+  assert.equal(playlist[0].title, 'Example');
+  await assert.rejects(() => readPlaylist('invalid'));
   await assert.rejects(() => likeSong('invalid'));
 }
 async function testWebModes() {

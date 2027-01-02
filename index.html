@@ -22,6 +22,10 @@
         <button id="qq-load">读取 QQ 清单</button><p id="qq-status" role="status"></p>
       </article>
       <article><h2>网易云音乐</h2>
+        <div id="ne-playlist-panel" hidden>
+          <label>网易云歌单 ID 或链接 <input id="ne-id" placeholder="输入歌单链接或数字 ID"></label>
+          <button id="ne-playlist">读取指定歌单</button>
+        </div>
         <button id="ne-online" hidden>读取网易云红心和收藏专辑</button>
         <label>导入 CSV / JSON <input id="ne-file" type="file" accept=".csv,.json,text/csv,application/json"></label>
         <label>或粘贴清单 <textarea id="ne-text" placeholder="type,title,artist,album&#10;album,专辑名,歌手,"></textarea></label>
