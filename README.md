@@ -49,7 +49,7 @@ npm test
 npm start
 ```
 
-打开 http://127.0.0.1:3000 。默认启动托管模式。可用 `PORT` 指定端口，也可使用 Dockerfile 部署 Node 服务。QQ 歌单读取需另行取得平台接入权限并配置服务端凭据。
+打开 http://127.0.0.1:3000 。默认启动仅本机可访问的本地模式。可用 `PORT` 指定端口。Dockerfile 默认使用托管模式。QQ 歌单读取需配置本机 `QQMUSIC_API_KEY`。
 
 如需使用本机网易云 CLI，先安装官方 `@music163/ncm-cli` 并运行 `ncm-cli configure` 和 `ncm-cli login`，然后执行
 

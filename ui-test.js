@@ -31,6 +31,9 @@ for (const file of ['library.js', 'app.js']) {
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
 }
 async function test() {
+  get('qq-id').value = '9579916927';
+  await get('qq-load').click();
+  assert.match(get('qq-status').textContent, /没有连接 QQ 歌单服务/);
   get('qq-text').value = 'type,title,artist,album\nsong,Alpha,Artist,\nsong,Beta,Artist,';
   await get('qq-load').click();
   assert.equal(get('rows').children.length, 0);
@@ -40,6 +43,7 @@ async function test() {
   assert.equal(get('common').textContent, 1);
   assert.equal(get('qq-only').textContent, 1);
   assert.equal(get('rows').children[1].children[5].children[0].textContent, '在网易云搜索');
+  get('export-format').value = 'json';
   await get('export-ne').click();
   assert.equal(download, 'ne-待收藏.json');
   assert.equal(JSON.parse(await exported.text())[0].title, 'Beta');

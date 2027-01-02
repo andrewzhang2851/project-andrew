@@ -6,7 +6,12 @@ const labels = { common: '共同收藏', qq: '仅 QQ', ne: '仅网易云' };
 let capabilities = { qq: false, netease: false };
 let visibleRows = 100;
 async function initializeService() {
-  if (document.querySelector('meta[name="app-static"]')) return;
+  if (document.querySelector('meta[name="app-static"]')) {
+    byId('static-help').hidden = false;
+    byId('service-note').textContent = 'GitHub Pages 预览模式 · 账号读取和收藏需要本地服务。';
+    for (const id of ['qq-id', 'ne-id']) byId(id).disabled = true;
+    return;
+  }
   if (!['http:', 'https:'].includes(location.protocol)) return;
   try {
     const response = await fetch(new URL('api/capabilities', document.baseURI));
@@ -17,6 +22,22 @@ async function initializeService() {
   if (capabilities.netease) {
     byId('ne-online').hidden = false;
     byId('ne-online').addEventListener('click', loadNetease);
+    byId('ne-playlist-panel').hidden = false;
+    byId('ne-playlist').addEventListener('click', async () => {
+      const button = byId('ne-playlist');
+      const status = byId('ne-status');
+      button.disabled = true;
+      status.textContent = '正在读取歌单…';
+      try {
+        const id = MusicLibrary.playlistId(byId('ne-id').value, 'ne');
+        const data = await api('netease-playlist', { id });
+        lists.ne = MusicLibrary.parse(JSON.stringify(data.songs));
+        loaded.ne = true;
+        status.textContent = '已读取 ' + lists.ne.length + ' 项';
+        render();
+      } catch (error) { status.textContent = '读取失败：' + error.message; }
+      finally { button.disabled = false; }
+    });
   }
   if (capabilities.qq) {
   byId('qq-online').hidden = false;
@@ -27,7 +48,7 @@ async function initializeService() {
     try {
       const response = await fetch(new URL('api/qq-playlist', document.baseURI), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: byId('qq-id').value.trim() })
+        body: JSON.stringify({ id: MusicLibrary.playlistId(byId('qq-id').value, 'qq') })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || '读取失败');
@@ -117,6 +138,7 @@ function render() {
     byId(id).textContent = comparison.filter(r => r.status === status).length;
   byId('export-ne').disabled = !loaded.qq || !loaded.ne || !comparison.some(r => r.status === 'qq');
   byId('export-qq').disabled = !loaded.qq || !loaded.ne || !comparison.some(r => r.status === 'ne');
+  byId('export-merged').disabled = !loaded.qq || !loaded.ne || !comparison.length;
   byId('batch-ne').disabled = !capabilities.netease || !loaded.qq || !loaded.ne ||
     !comparison.some(r => r.status === 'qq' && r.item.type === 'song');
   const body = byId('rows');
@@ -229,6 +251,15 @@ for (const platform of ['qq', 'ne']) {
     try {
       const file = byId(platform + '-file').files[0];
       const input = file ? await file.text() : byId(platform + '-text').value;
+      if (!file && !input.trim() && byId(platform + '-id').value.trim()) {
+        status.textContent = platform === 'qq' ? capabilities.qq
+          ? '请点击“读取 QQ 歌单”读取链接。'
+          : '当前网页没有连接 QQ 歌单服务。此处只能导入 CSV / JSON。'
+          : capabilities.netease
+            ? '请点击“读取指定歌单”读取链接。'
+            : '当前网页没有连接网易云歌单服务。此处只能导入 CSV / JSON。';
+        return;
+      }
       const format = file ? file.name.toLowerCase().endsWith('.json') ? 'json' : 'csv' : undefined;
       const parsed = MusicLibrary.parse(input, format);
       lists[platform] = parsed;
@@ -249,17 +280,20 @@ for (const platform of ['qq', 'ne']) {
 }
 function exportMissing(target) {
   const sourceStatus = target === 'ne' ? 'qq' : 'ne';
-  const data = comparison.filter(r => r.status === sourceStatus).map(r => r.item);
+  const data = comparison.filter(r => target === 'merged' || r.status === sourceStatus).map(r => r.item);
   if (!data.length) return;
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const csv = byId('export-format').value !== 'json';
+  const content = csv ? '\uFEFF' + MusicLibrary.toCSV(data) : JSON.stringify(data, null, 2);
+  const url = URL.createObjectURL(new Blob([content], { type: csv ? 'text/csv;charset=utf-8' : 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = target + '-待收藏.json';
+  a.download = (target === 'merged' ? '合并去重清单' : target + '-待收藏') + (csv ? '.csv' : '.json');
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 byId('export-ne').addEventListener('click', () => exportMissing('ne'));
 byId('export-qq').addEventListener('click', () => exportMissing('qq'));
+byId('export-merged').addEventListener('click', () => exportMissing('merged'));
 byId('filter').addEventListener('change', () => { visibleRows = 100; render(); });
 byId('more-rows').addEventListener('click', () => { visibleRows += 100; render(); });
 render();

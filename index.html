@@ -13,15 +13,30 @@
     <header><span class="eyebrow">MUSIC LIBRARY</span><h1>音乐收藏搬家</h1>
       <p>导入两边的收藏清单，比对差异，导出需要补充的歌曲和专辑。</p></header>
     <aside id="service-note">清单只保留在当前页面。请导入各自有权使用的清单。</aside>
+    <section id="static-help" class="results" hidden>
+      <h2>当前是 GitHub Pages 预览</h2>
+      <p>此页面只能比对和导出清单，无法读取账号或歌单 ID。要使用歌单读取和收藏，请启动本地服务。</p>
+      <ol>
+        <li>下载仓库并安装 Node.js 18 或更新版本。</li>
+        <li>在项目目录打开 PowerShell，运行 <code>npm start</code>。</li>
+        <li>打开 <a href="http://127.0.0.1:3000/">本地音乐收藏搬家</a>。网易云需先在本机配置并登录官方 CLI，QQ 读取需配置本机 API Key。</li>
+      </ol>
+      <p>导出的 JSON 是供程序读取的清单备份，音乐平台不会自动收藏其中的歌曲。</p>
+      <a href="https://github.com/andrewzhang2851/project-andrew#本地运行">查看完整运行说明</a>
+    </section>
     <section class="columns">
       <article><h2>QQ 音乐</h2>
-        <label>QQ 歌单数字 ID <input id="qq-id" inputmode="numeric" placeholder="配置 QQ 接口后可读取"></label>
+        <label>QQ 歌单 ID 或链接 <input id="qq-id" placeholder="配置 QQ 接口后可读取"></label>
         <button id="qq-online" hidden>读取 QQ 歌单</button>
         <label>导入 CSV / JSON <input id="qq-file" type="file" accept=".csv,.json,text/csv,application/json"></label>
         <label>或粘贴清单 <textarea id="qq-text" placeholder="type,title,artist,album&#10;song,歌曲名,歌手,专辑名"></textarea></label>
         <button id="qq-load">读取 QQ 清单</button><p id="qq-status" role="status"></p>
       </article>
       <article><h2>网易云音乐</h2>
+        <div id="ne-playlist-panel" hidden>
+          <label>网易云歌单 ID 或链接 <input id="ne-id" placeholder="输入歌单链接或数字 ID"></label>
+          <button id="ne-playlist">读取指定歌单</button>
+        </div>
         <button id="ne-online" hidden>读取网易云红心和收藏专辑</button>
         <label>导入 CSV / JSON <input id="ne-file" type="file" accept=".csv,.json,text/csv,application/json"></label>
         <label>或粘贴清单 <textarea id="ne-text" placeholder="type,title,artist,album&#10;album,专辑名,歌手,"></textarea></label>
@@ -31,7 +46,9 @@
     <section class="results"><h2>收藏比对</h2>
       <p id="compare-note" role="status">请先读取两边的清单。</p>
       <div class="stats"><div>共同收藏 <strong id="common">0</strong></div><div>仅 QQ <strong id="qq-only">0</strong></div><div>仅网易云 <strong id="ne-only">0</strong></div></div>
-      <div class="actions"><button id="batch-ne" disabled>批量查找网易云歌曲</button><button id="export-ne" disabled>导出待补充到网易云</button><button id="export-qq" disabled>导出待补充到 QQ</button></div>
+      <div class="actions"><button id="batch-ne" disabled>批量查找网易云歌曲</button><button id="export-ne" disabled>导出待补充到网易云</button><button id="export-qq" disabled>导出待补充到 QQ</button><button id="export-merged" disabled>导出合并去重清单</button></div>
+      <label>导出格式 <select id="export-format"><option value="csv">CSV（可用 Excel 打开）</option><option value="json">JSON（供程序读取）</option></select></label>
+      <p>导出文件用于查看和备份，不能直接导入音乐平台收藏。</p>
       <label>显示 <select id="filter"><option value="all">全部</option><option value="common">共同收藏</option><option value="qq">仅 QQ</option><option value="ne">仅网易云</option></select></label>
       <div class="table-wrap"><table><thead><tr><th>类型</th><th>名称</th><th>歌手</th><th>专辑</th><th>状态</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
       <p id="row-count" role="status"></p><button id="more-rows" hidden>显示更多</button>

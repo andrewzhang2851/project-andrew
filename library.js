@@ -60,5 +60,35 @@
     }
     return [...map.values()].map(r => ({ ...r, status: r.qq && r.ne ? 'common' : r.qq ? 'qq' : 'ne' }));
   }
-  return { parse, key, compare };
+  function playlistId(input, platform) {
+    if (!['qq', 'ne'].includes(platform)) throw new Error('未知音乐平台');
+    const value = String(input || '').trim();
+    if (/^\d+$/.test(value)) return value;
+    let url;
+    try { url = new URL(value); } catch { throw new Error('请输入歌单 ID 或完整分享链接'); }
+    const hosts = platform === 'qq'
+      ? ['y.qq.com', 'i.y.qq.com']
+      : ['music.163.com', 'y.music.163.com'];
+    if (!['http:', 'https:'].includes(url.protocol) || !hosts.includes(url.hostname))
+      throw new Error('链接与所选音乐平台不一致');
+    const hash = url.hash.slice(1);
+    const hashPath = hash.split('?')[0];
+    const path = hashPath.startsWith('/') ? hashPath : url.pathname;
+    const hashQuery = new URLSearchParams(hash.includes('?') ? hash.split('?').slice(1).join('?') : '');
+    const match = path.match(/\/(?:playlist|playsquare)\/(\d+)\/?$/i);
+    const isPlaylist = /\/playlist\/?$/i.test(path) ||
+      (platform === 'qq' && /\/details\/taoge\.html$/i.test(path));
+    const id = match?.[1] || (isPlaylist && (hashQuery.get('id') || url.searchParams.get('id')));
+    if (!id || !/^\d+$/.test(id)) throw new Error('暂不支持此分享链接，请输入数字歌单 ID');
+    return id;
+  }
+  function toCSV(items) {
+    const fields = ['type', 'title', 'artist', 'album'];
+    const quote = value => {
+      const text = String(value ?? '');
+      return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    };
+    return [fields.join(','), ...items.map(item => fields.map(field => quote(item[field])).join(','))].join('\r\n');
+  }
+  return { parse, key, compare, playlistId, toCSV };
 });

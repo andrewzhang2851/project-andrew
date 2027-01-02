@@ -1,5 +1,11 @@
 const assert = require('node:assert/strict');
-const { parse, compare } = require('./library.js');
+const { parse, compare, playlistId, toCSV } = require('./library.js');
+assert.deepEqual(parse(toCSV([{type:'song', title:'A, B', artist:'Artist', album:''}])),
+  [{type:'song', title:'A, B', artist:'Artist', album:''}]);
+assert.equal(playlistId('123', 'qq'), '123');
+assert.equal(playlistId('https://y.qq.com/n/ryqq/playlist/123', 'qq'), '123');
+assert.equal(playlistId('https://music.163.com/#/playlist?id=456', 'ne'), '456');
+assert.throws(() => playlistId('https://music.163.com/#/playlist?id=456', 'qq'));
 const qq = parse('type,title,artist,album\r\nsong,"Hello, World",Artist,A\r\nalbum,Album,Artist,');
 const ne = parse(JSON.stringify([
   { type: 'song', title: 'hello, world', artist: 'artist' },
@@ -27,7 +33,7 @@ async function testQQ() {
   assert.equal(songs.length, 2);
   await assert.rejects(() => readQQPlaylist('invalid', 'test'));
   await assert.rejects(() => readQQPlaylist('123', ''));
-  const { pages: neteasePages, readLibrary, likeSong } = require('./netease.js');
+  const { pages: neteasePages, readLibrary, readPlaylist, likeSong } = require('./netease.js');
   const offsets = [];
   const results = await neteasePages(async offset => {
     offsets.push(offset);
@@ -42,6 +48,10 @@ async function testQQ() {
     return { records: [] };
   });
   assert.equal(library[0].title, 'Song');
+  const playlist = await readPlaylist('456', async args => args.at(-1) === '0'
+    ? [{ id: 'track', name: 'Example', artists: [{ name: 'Artist' }] }] : []);
+  assert.equal(playlist[0].title, 'Example');
+  await assert.rejects(() => readPlaylist('invalid'));
   await assert.rejects(() => likeSong('invalid'));
 }
 async function testWebModes() {
