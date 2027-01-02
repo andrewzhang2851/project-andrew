@@ -3,16 +3,29 @@ const lists = { qq: [], ne: [] };
 const loaded = { qq: false, ne: false };
 let comparison = [];
 const labels = { common: '共同收藏', qq: '仅 QQ', ne: '仅网易云' };
-if (location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname)) {
-  byId('ne-online').hidden = false;
-  byId('ne-online').addEventListener('click', loadNetease);
+let capabilities = { qq: false, netease: false };
+let visibleRows = 100;
+async function initializeService() {
+  if (document.querySelector('meta[name="app-static"]')) return;
+  if (!['http:', 'https:'].includes(location.protocol)) return;
+  try {
+    const response = await fetch(new URL('api/capabilities', document.baseURI));
+    if (!response.ok) return;
+    capabilities = await response.json();
+    if (typeof capabilities.netease !== 'boolean') return;
+  } catch { return; }
+  if (capabilities.netease) {
+    byId('ne-online').hidden = false;
+    byId('ne-online').addEventListener('click', loadNetease);
+  }
+  if (capabilities.qq) {
   byId('qq-online').hidden = false;
   byId('qq-online').addEventListener('click', async () => {
     const status = byId('qq-status');
     byId('qq-online').disabled = true;
     status.textContent = '正在读取 QQ 歌单…';
     try {
-      const response = await fetch('/api/qq-playlist', {
+      const response = await fetch(new URL('api/qq-playlist', document.baseURI), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: byId('qq-id').value.trim() })
       });
@@ -25,9 +38,14 @@ if (location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(locatio
     } catch (error) { status.textContent = '读取失败：' + error.message; }
     finally { byId('qq-online').disabled = false; }
   });
+  }
+  byId('service-note').textContent = capabilities.netease
+    ? '本地模式 · 网易云操作使用本机 CLI 登录的账号。'
+    : '网页模式 · 清单只保留在当前页面。请导入各自有权使用的清单。';
+  render();
 }
 async function api(route, body = {}) {
-  const response = await fetch('/api/' + route, {
+  const response = await fetch(new URL('api/' + route, document.baseURI), {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
   });
   const data = await response.json();
@@ -90,13 +108,13 @@ function render() {
     byId(id).textContent = comparison.filter(r => r.status === status).length;
   byId('export-ne').disabled = !loaded.qq || !loaded.ne || !comparison.some(r => r.status === 'qq');
   byId('export-qq').disabled = !loaded.qq || !loaded.ne || !comparison.some(r => r.status === 'ne');
-  byId('batch-ne').disabled = !isLocal() || !loaded.qq || !loaded.ne ||
+  byId('batch-ne').disabled = !capabilities.netease || !loaded.qq || !loaded.ne ||
     !comparison.some(r => r.status === 'qq' && r.item.type === 'song');
   const body = byId('rows');
   body.replaceChildren();
   const filter = byId('filter').value;
-  for (const row of comparison) {
-    if (filter !== 'all' && filter !== row.status) continue;
+  const filtered = comparison.filter(row => filter === 'all' || filter === row.status);
+  for (const row of filtered.slice(0, visibleRows)) {
     const tr = document.createElement('tr');
     for (const value of [row.item.type === 'song' ? '歌曲' : '专辑', row.item.title, row.item.artist, row.item.album, labels[row.status]]) {
       const td = document.createElement('td');
@@ -105,18 +123,28 @@ function render() {
     }
     const action = document.createElement('td');
     if (row.status === 'qq' && row.item.type === 'song' && loaded.ne &&
-        location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname)) {
+        capabilities.netease) {
       const button = document.createElement('button');
       button.textContent = '查找并收藏';
       button.addEventListener('click', () => findNetease(row.item));
       action.append(button);
     }
+    if (row.status === 'qq' && loaded.ne && !capabilities.netease) {
+      const link = document.createElement('a');
+      link.href = 'https://music.163.com/#/search/m/?s=' +
+        encodeURIComponent(row.item.title + ' ' + row.item.artist) + '&type=' +
+        (row.item.type === 'album' ? '10' : '1');
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = '在网易云搜索';
+      action.append(link);
+    }
     tr.append(action);
     body.append(tr);
   }
-}
-function isLocal() {
-  return location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname);
+  byId('more-rows').hidden = filtered.length <= visibleRows;
+  byId('row-count').textContent = filtered.length
+    ? '显示 ' + Math.min(visibleRows, filtered.length) + ' / ' + filtered.length + ' 项' : '';
 }
 let batchRunning = false, batchStop = false;
 const batchChoices = [];
@@ -222,5 +250,7 @@ function exportMissing(target) {
 }
 byId('export-ne').addEventListener('click', () => exportMissing('ne'));
 byId('export-qq').addEventListener('click', () => exportMissing('qq'));
-byId('filter').addEventListener('change', render);
+byId('filter').addEventListener('change', () => { visibleRows = 100; render(); });
+byId('more-rows').addEventListener('click', () => { visibleRows += 100; render(); });
 render();
+initializeService();

@@ -44,4 +44,28 @@ async function testQQ() {
   assert.equal(library[0].title, 'Song');
   await assert.rejects(() => likeSong('invalid'));
 }
-testQQ().catch(error => { console.error(error); process.exitCode = 1; });
+async function testWebModes() {
+  const { createServer } = require('./server.js');
+  for (const mode of ['hosted', 'local']) {
+    const server = createServer({ mode });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const base = 'http://127.0.0.1:' + server.address().port;
+    try {
+      const page = await fetch(base);
+      assert.equal(page.status, 200);
+      assert.match(await page.text(), /音乐收藏搬家/);
+      const capabilities = await (await fetch(base + '/api/capabilities')).json();
+      assert.equal(capabilities.mode, mode);
+      assert.equal(capabilities.netease, mode === 'local');
+      if (mode === 'hosted') {
+        const response = await fetch(base + '/api/netease-library', { method: 'POST' });
+        assert.equal(response.status, 404);
+      }
+    } finally {
+      await new Promise(resolve => server.close(resolve));
+    }
+  }
+}
+
+testQQ().then(testWebModes).then(() => console.log('Web mode tests passed'))
+  .catch(error => { console.error(error); process.exitCode = 1; });

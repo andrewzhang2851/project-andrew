@@ -1,0 +1,14 @@
+{
+  "name": "music-library-transfer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "音乐收藏清单比对与迁移辅助",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js",
+    "build": "node build.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
