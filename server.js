@@ -35,14 +35,19 @@ async function readQQPlaylist(id, key, request = fetch) {
   throw new Error('歌单分页超过限制');
 }
 
-function createServer() {
+function createServer({ mode = process.env.APP_MODE || 'hosted' } = {}) {
+  const local = mode === 'local';
   return http.createServer(async (req, res) => {
     const send = (code, data) => {
       res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(data));
     };
-    if (req.method === 'POST' && ['/api/qq-playlist', '/api/netease-library', '/api/netease-search', '/api/netease-like'].includes(req.url)) {
-      if (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) return send(403, { error: '请求来源不匹配' });
+    if (req.method === 'GET' && req.url === '/api/capabilities') {
+      return send(200, { mode: local ? 'local' : 'hosted', qq: Boolean(process.env.QQMUSIC_API_KEY), netease: local });
+    }
+    const routes = ['/api/qq-playlist', ...(local ? ['/api/netease-library', '/api/netease-search', '/api/netease-like'] : [])];
+    if (req.method === 'POST' && routes.includes(req.url)) {
+      if (req.headers.origin && !['http://' + req.headers.host, 'https://' + req.headers.host].includes(req.headers.origin)) return send(403, { error: '请求来源不匹配' });
       try {
         let body = '';
         for await (const chunk of req) {
@@ -76,6 +81,7 @@ function createServer() {
 }
 if (require.main === module) {
   const port = Number(process.env.PORT || 3000);
-  createServer().listen(port, '127.0.0.1', () => console.log('打开 http://127.0.0.1:' + port));
+  const host = process.env.APP_MODE === 'local' ? '127.0.0.1' : '0.0.0.0';
+  createServer().listen(port, host, () => console.log('音乐收藏搬家已启动，端口 ' + port));
 }
 module.exports = { readQQPlaylist, createServer };

@@ -10,20 +10,18 @@
 </head>
 <body>
   <main>
-    <header><span class="eyebrow">LOCAL MUSIC LIBRARY</span><h1>音乐收藏搬家</h1>
+    <header><span class="eyebrow">MUSIC LIBRARY</span><h1>音乐收藏搬家</h1>
       <p>导入两边的收藏清单，比对差异，导出需要补充的歌曲和专辑。</p></header>
-    <aside>本地工具 · 数据仅保留在当前页面。账号名称仅作标记，无法凭账号直接读取或写入平台收藏。</aside>
+    <aside id="service-note">清单只保留在当前页面。请导入各自有权使用的清单。</aside>
     <section class="columns">
       <article><h2>QQ 音乐</h2>
-        <label>账号备注 <input id="qq-name" placeholder="可选"></label>
-        <label>QQ 歌单数字 ID <input id="qq-id" inputmode="numeric" placeholder="本地服务运行时可读取"></label>
+        <label>QQ 歌单数字 ID <input id="qq-id" inputmode="numeric" placeholder="配置 QQ 接口后可读取"></label>
         <button id="qq-online" hidden>读取 QQ 歌单</button>
         <label>导入 CSV / JSON <input id="qq-file" type="file" accept=".csv,.json,text/csv,application/json"></label>
         <label>或粘贴清单 <textarea id="qq-text" placeholder="type,title,artist,album&#10;song,歌曲名,歌手,专辑名"></textarea></label>
         <button id="qq-load">读取 QQ 清单</button><p id="qq-status" role="status"></p>
       </article>
       <article><h2>网易云音乐</h2>
-        <label>账号备注 <input id="ne-name" placeholder="可选"></label>
         <button id="ne-online" hidden>读取网易云红心和收藏专辑</button>
         <label>导入 CSV / JSON <input id="ne-file" type="file" accept=".csv,.json,text/csv,application/json"></label>
         <label>或粘贴清单 <textarea id="ne-text" placeholder="type,title,artist,album&#10;album,专辑名,歌手,"></textarea></label>
@@ -31,10 +29,12 @@
       </article>
     </section>
     <section class="results"><h2>收藏比对</h2>
+      <p id="compare-note" role="status">请先读取两边的清单。</p>
       <div class="stats"><div>共同收藏 <strong id="common">0</strong></div><div>仅 QQ <strong id="qq-only">0</strong></div><div>仅网易云 <strong id="ne-only">0</strong></div></div>
       <div class="actions"><button id="batch-ne" disabled>批量查找网易云歌曲</button><button id="export-ne" disabled>导出待补充到网易云</button><button id="export-qq" disabled>导出待补充到 QQ</button></div>
       <label>显示 <select id="filter"><option value="all">全部</option><option value="common">共同收藏</option><option value="qq">仅 QQ</option><option value="ne">仅网易云</option></select></label>
       <div class="table-wrap"><table><thead><tr><th>类型</th><th>名称</th><th>歌手</th><th>专辑</th><th>状态</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <p id="row-count" role="status"></p><button id="more-rows" hidden>显示更多</button>
     </section>
     <details><summary>清单格式与使用说明</summary>
       <p>请从你有权使用的清单准备 CSV 或 JSON。CSV 首行为 type,title,artist,album，type 填 song 或 album。JSON 为对象数组，每项使用相同字段。名称与歌手必填，album 可空。</p>
