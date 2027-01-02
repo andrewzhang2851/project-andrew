@@ -27,7 +27,7 @@ async function initializeService() {
     try {
       const response = await fetch(new URL('api/qq-playlist', document.baseURI), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: byId('qq-id').value.trim() })
+        body: JSON.stringify({ id: MusicLibrary.playlistId(byId('qq-id').value, 'qq') })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || '读取失败');
@@ -117,6 +117,7 @@ function render() {
     byId(id).textContent = comparison.filter(r => r.status === status).length;
   byId('export-ne').disabled = !loaded.qq || !loaded.ne || !comparison.some(r => r.status === 'qq');
   byId('export-qq').disabled = !loaded.qq || !loaded.ne || !comparison.some(r => r.status === 'ne');
+  byId('export-merged').disabled = !loaded.qq || !loaded.ne || !comparison.length;
   byId('batch-ne').disabled = !capabilities.netease || !loaded.qq || !loaded.ne ||
     !comparison.some(r => r.status === 'qq' && r.item.type === 'song');
   const body = byId('rows');
@@ -249,17 +250,18 @@ for (const platform of ['qq', 'ne']) {
 }
 function exportMissing(target) {
   const sourceStatus = target === 'ne' ? 'qq' : 'ne';
-  const data = comparison.filter(r => r.status === sourceStatus).map(r => r.item);
+  const data = comparison.filter(r => target === 'merged' || r.status === sourceStatus).map(r => r.item);
   if (!data.length) return;
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = target + '-待收藏.json';
+  a.download = target === 'merged' ? '合并去重清单.json' : target + '-待收藏.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 byId('export-ne').addEventListener('click', () => exportMissing('ne'));
 byId('export-qq').addEventListener('click', () => exportMissing('qq'));
+byId('export-merged').addEventListener('click', () => exportMissing('merged'));
 byId('filter').addEventListener('change', () => { visibleRows = 100; render(); });
 byId('more-rows').addEventListener('click', () => { visibleRows += 100; render(); });
 render();

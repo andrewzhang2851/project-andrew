@@ -1,5 +1,9 @@
 const assert = require('node:assert/strict');
-const { parse, compare } = require('./library.js');
+const { parse, compare, playlistId } = require('./library.js');
+assert.equal(playlistId('123', 'qq'), '123');
+assert.equal(playlistId('https://y.qq.com/n/ryqq/playlist/123', 'qq'), '123');
+assert.equal(playlistId('https://music.163.com/#/playlist?id=456', 'ne'), '456');
+assert.throws(() => playlistId('https://music.163.com/#/playlist?id=456', 'qq'));
 const qq = parse('type,title,artist,album\r\nsong,"Hello, World",Artist,A\r\nalbum,Album,Artist,');
 const ne = parse(JSON.stringify([
   { type: 'song', title: 'hello, world', artist: 'artist' },
